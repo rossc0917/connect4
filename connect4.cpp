@@ -1,10 +1,12 @@
-// Connect 4 AI - Version 1.0 //
+// Connect 4 AI - Version 3 //
 
 #include <iostream>
 #include <vector>
 #include <limits>
 #include <thread>
 #include <chrono>
+#include <cstdint>
+#include <algorithm>
 
 using namespace std;
 
@@ -204,21 +206,78 @@ int get_next_available_row(char board[6][7], int col) {
     return -1; // Should not reach here if called correctly
 }
 
-int heuristicEvaluation(char board[6][7], char gamePiece) {
+// Helper: scores a single 4-square line (horizontal, vertical, or diagonal)
+int evaluateWindow(char c1, char c2, char c3, char c4) {
+    int xCount = (c1 == 'X') + (c2 == 'X') + (c3 == 'X') + (c4 == 'X');
+    int oCount = (c1 == 'O') + (c2 == 'O') + (c3 == 'O') + (c4 == 'O');
+    int emptyCount = (c1 == '.') + (c2 == '.') + (c3 == '.') + (c4 == '.');
+
+    // Blocked line: neither player can complete 4-in-a-row here
+    if (xCount > 0 && oCount > 0) {
+        return 0;
+    }
+
+    if (xCount == 3 && emptyCount == 1) return 15;   // 3-in-a-row threat
+    if (xCount == 2 && emptyCount == 2) return 4;    // 2-in-a-row
+
+    if (oCount == 3 && emptyCount == 1) return -20;  // Opponent threat
+    if (oCount == 2 && emptyCount == 2) return -5;   // Opponent 2-in-a-row
+
+    return 0;
+}
+
+int heuristicEvaluation(char board[6][7]) {
     int score = 0;
 
-    // Scoring based on the energy matrix and piece alignments
+    // 1. Scoring based on the energy matrix and piece alignments
     for (int row = 0; row < 6; ++row) {
         for (int col = 0; col < 7; ++col) {
-            if (board[row][col] == gamePiece) {
+            if (board[row][col] == 'X') {
                 score += energy[row][col];
+            } else if (board[row][col] == 'O') {
+                score -= energy[row][col];
             }
+        }
+    }
+
+     // 2. Active threat detection across all 69 four-cell windows
+    // Horizontal windows
+    for (int row = 0; row < 6; ++row) {
+        for (int col = 0; col < 4; ++col) {
+            score += evaluateWindow(board[row][col], board[row][col + 1],
+                                    board[row][col + 2], board[row][col + 3]);
+        }
+    }
+
+    // Vertical windows
+    for (int row = 0; row < 3; ++row) {
+        for (int col = 0; col < 7; ++col) {
+            score += evaluateWindow(board[row][col], board[row + 1][col],
+                                    board[row + 2][col], board[row + 3][col]);
+        }
+    }
+
+    // Diagonal windows (top-left to bottom-right)
+    for (int row = 0; row < 3; ++row) {
+        for (int col = 0; col < 4; ++col) {
+            score += evaluateWindow(board[row][col], board[row + 1][col + 1],
+                                    board[row + 2][col + 2], board[row + 3][col + 3]);
+        }
+    }
+
+    // Diagonal windows (bottom-left to top-right)
+    for (int row = 3; row < 6; ++row) {
+        for (int col = 0; col < 4; ++col) {
+            score += evaluateWindow(board[row][col], board[row - 1][col + 1],
+                                    board[row - 2][col + 2], board[row - 3][col + 3]);
         }
     }
     return score;
 }
 
-int minimax(char board[6][7], int depth, bool isMaximizingPlayer) {
+const int COL_ORDER[7] = {3, 2, 4, 1, 5, 0, 6};
+
+int minimax(char board[6][7], int depth, int alpha, int beta, bool isMaximizingPlayer) {
     if (check_for_Connect_4(board, 0)) {
         return 1000 - depth;
     }
@@ -231,36 +290,46 @@ int minimax(char board[6][7], int depth, bool isMaximizingPlayer) {
         return 0;
     }
 
-    if (depth >= 6) {  // Add a depth limit for efficiency
-        return heuristicEvaluation(board, isMaximizingPlayer ? 'X' : 'O');
+    if (depth >= 8) {
+        return heuristicEvaluation(board);
     }
 
     if (isMaximizingPlayer) {
         int maxEval = INT16_MIN;
-        for (int col = 0; col < 7; ++col) {
+        for (int col : COL_ORDER) {
             if ((board[0][col]) == '.') {
                 int row = get_next_available_row(board, col);
                 board[row][col] = 'X';
 
-                int eval = minimax(board, depth + 1, false);
-                maxEval = max(maxEval, eval);
+                int value = minimax(board, depth + 1, alpha, beta, false);
 
                 board[row][col] = '.';
+
+                maxEval = max(maxEval, value);
+                if (value >= beta) {
+                    break;
+                }
+                alpha = max(alpha, maxEval);
             }
         }
 
         return maxEval;
     } else {
         int minEval = INT16_MAX;
-        for (int col = 0; col < 7; ++col) {
+        for (int col : COL_ORDER) {
             if ((board[0][col]) == '.') {
                 int row = get_next_available_row(board, col);
                 board[row][col] = 'O';
 
-                int eval = minimax(board, depth + 1, true);
-                minEval = min(minEval, eval);
-
+                int value = minimax(board, depth + 1, alpha, beta, true);
+          
                 board[row][col] = '.';
+
+                minEval = min(minEval, value);
+                if (value <= alpha) {
+                    break;
+                }
+                beta = min(beta, minEval);
             }
         }
 
@@ -271,7 +340,7 @@ int minimax(char board[6][7], int depth, bool isMaximizingPlayer) {
     // base cases:
     // Case 1: if the current state leads to the AI winning, set its value to positive infinity
     // Case 2: if the current state leads to player winning, set its value to negative infinity
-    // Case 3: if the current state leacs to a draw, set its value to 0
+    // Case 3: if the current state leads to a draw, set its value to 0
 
     // if it is AI's (maximizing player's) turn, set the current winning probability to negative infinity 
     // recursively call minimax to find the best resulting value from each play made.
@@ -286,11 +355,11 @@ int get_best_move(char board[6][7]) {
     int bestScore = INT16_MIN;
     int bestCol = -1; 
 
-    for (int col = 0; col < 7; ++col) {
+    for (int col : COL_ORDER) {
         if (board[0][col] == '.') {
             int row = get_next_available_row(board, col);
             board[row][col] = 'X';
-            int score = minimax(board, 0, false);
+            int score = minimax(board, 0, INT16_MIN, INT16_MAX, false);
             board[row][col] = '.';
             if (score > bestScore) {
                 bestScore = score;
@@ -307,6 +376,7 @@ int main() {
     int gameState = 0;
     
     while (gameState == 0) {
+        turn = 0;
         setupGame();
 
         char board[6][7];
@@ -319,8 +389,14 @@ int main() {
             if (turn % 2 == 0) {
                 playerNum = 0;
                 cout << "Computer's Turn:\n";
-                this_thread::sleep_for(chrono::seconds(1));
+                
+                auto start = chrono::steady_clock::now();
                 int chosenCol = get_best_move(board);
+                auto end = chrono::steady_clock::now();
+                
+                auto durationMs = chrono::duration_cast<chrono::milliseconds>(end - start).count();
+                cout << "AI thought for " << durationMs << " ms (selected column " << chosenCol << ")\n";
+
                 insert_piece(board, 'X', chosenCol);
             } else {
                 playerNum = 1;
