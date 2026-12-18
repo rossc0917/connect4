@@ -1,15 +1,63 @@
-# -- Personal Project: Connect 4 AI --
+# Connect 4 AI
 
-By __Chayton Ross__
+**By Chayton Ross**
 
-This is a project using a minimax algorithm to determine optimal turn decisions for an AI opponent in Connect 4.
-The goal is to add different levels of difficulty, as well as a potential capability to learn and improve its skills. 
+An experimental Connect 4 AI built around the **Minimax algorithm**, designed to make strategic decisions and compete against human players or other AI models.
 
-Recent developments have included fixing bugs in minimax algorithm, adding a sliding context window that evaluates scores more closely at each stage, and a focus on pruning faster by starting from the most important columns (center, then work outwards). Best-case, we are reducing the minimax algorithm complexity from O(b^d) (previously, nothing was pruned) to O(b^(d/2)). 
+The long-term goal is to introduce multiple difficulty levels and potentially develop a learning capability that allows the AI to improve its gameplay over time.
 
-A benchmark was developed to simulate and compare performance across both models, and ran a simulation of 100 games (each X and O 50 times). Here are the current results:
+---
 
-=== Simulation Results (100 games in 94s) ===
-New Model Wins: 95 (95%) [As X: 45, As O: 50]
-Old Model Wins: 5 (5%)
-Draws:          0 (0%)
+## Current Development
+
+Recent improvements have focused on making the Minimax algorithm both more effective and more efficient:
+
+- **Algorithm Improvements:** Fixed bugs in the Minimax implementation to improve decision-making accuracy.
+- **Sliding Evaluation Window:** Introduced a sliding context window to evaluate board positions more precisely at each stage of the game.
+- **Move Ordering:** Prioritized the center columns, working outward, to explore strategically important moves first and improve pruning efficiency.
+- **Performance Benchmarking:** Developed a simulation framework to compare the performance of the updated AI against the previous implementation.
+
+### Algorithm Optimization
+
+The original implementation explored the game tree without pruning, resulting in a worst-case time complexity of:
+
+`O(b^d)`
+
+With improved pruning and move ordering, the goal is to approach:
+
+`O(b^(d/2))`
+
+This represents the theoretical best-case improvement associated with effective alpha-beta pruning, rather than a guaranteed complexity for every game.
+
+---
+
+## Performance Benchmark
+
+A benchmark consisting of **100 simulated games** was conducted, with each model playing as both X and O in 50 games.
+
+### Simulation Results
+
+| Metric | New Model | Old Model |
+|:---|---:|---:|
+| Wins | **95** | 5 |
+| Win Rate | **95%** | 5% |
+
+<details>
+<summary><strong>New Model: Win Breakdown</strong></summary>
+
+- As X: 45 wins
+- As O: 50 wins
+
+</details>
+
+| Additional Metric | Result |
+|:---|---:|
+| Total Games | 100 |
+| Draws | 0 |
+| Simulation Time | 94 seconds |
+
+### Key Takeaway
+
+The updated model won **95 out of 100 games**, a substantial improvement over the previous implementation. These results demonstrate the effectiveness of the recent algorithmic improvements in head-to-head simulations.
+
+---
