@@ -61,3 +61,6 @@ A benchmark consisting of **100 simulated games** was conducted, with each model
 The updated model won **95 out of 100 games**, a substantial improvement over the previous implementation. These results demonstrate the effectiveness of the recent algorithmic improvements in head-to-head simulations.
 
 ---
+
+Relevant Works Moving Forward
+https://arxiv.org/abs/2405.16595
